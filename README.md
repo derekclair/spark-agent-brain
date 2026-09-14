@@ -1,7 +1,8 @@
-# thelab
+# spark-agent-brain
 
 A small, memory-aware **LangGraph agent brain** for a personal NVIDIA DGX Spark
-workstation. Package name on PyPI-style imports is `thelab-langchain`.
+workstation. GitHub repo: `derekclair/spark-agent-brain` (was `derekclair/thelab`).
+Package name on PyPI-style imports is still `thelab-langchain`.
 
 This is a learning project, not a production framework. It pairs a LangGraph
 reasoning graph with [Supermemory](https://supermemory.ai) for long-term recall,

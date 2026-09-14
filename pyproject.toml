@@ -57,9 +57,9 @@ thelab-chat = "thelab_langchain.cli:app"
 thelab-bench = "benchmarks.runner:app"
 
 [project.urls]
-Homepage = "https://github.com/derekclair/thelab"
+Homepage = "https://github.com/derekclair/spark-agent-brain"
 Documentation = "https://supermemory.ai/docs/integrations/langchain"
-Issues = "https://github.com/derekclair/thelab/issues"
+Issues = "https://github.com/derekclair/spark-agent-brain/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/thelab_langchain"]
