@@ -98,10 +98,11 @@ Everything else is sent to the LLM together with rich memory context pulled from
 On each agent turn (`get_agent()` in `agent/graph.py`):
 
 1. **`memory_injection` node** — pulls profile + a few recalled memories from
-   Supermemory using the last user utterance, and prepends them as a
-   `SystemMessage`. Raw context, not an LLM summary, so a voice turn does not
-   pay for an extra round-trip.
-2. **`call_llm`** — the chosen provider runs with memory tools bound.
+   Supermemory using the last user utterance, and stores them in the
+   `long_term_context` state field. Raw context, not an LLM summary, so a voice
+   turn does not pay for an extra round-trip.
+2. **`call_llm`** — the chosen provider runs with memory tools bound. The context
+   goes first, as a `SystemMessage`. It is not added to the message history.
 3. **Tools (optional)** — if the model calls `store_memory` / `recall_memories`
    / `get_user_profile`, `ToolNode` runs and the graph loops; otherwise it ends.
 
