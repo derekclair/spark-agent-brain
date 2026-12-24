@@ -11,12 +11,12 @@ not.
 ## Phase 0 — SDD record (this folder)
 
 - [x] Write `spec.md` (shipped graph, fail-open, raw injection, no
-      checkpointer, unmeasured latency comment)
+      checkpointer, unmeasured latency saving)
 - [x] Write `plan.md` (architecture as shipped; 001 summarization note
       superseded)
 - [x] Write `tasks.md` (this file)
 - [x] Point live n=3 spoken timings at the I/O README; do not copy the table
-- [x] In this SDD, label the `graph.py` “500-1000ms” comment as unmeasured rationale, not a result (code comment unchanged)
+- [x] Label the latency saving as unmeasured rationale, not a result; no figure in the `graph.py` comment
 
 ## Phase 1 — Graph (shipped)
 
@@ -26,9 +26,9 @@ not.
 - [x] Pull last `HumanMessage` as the recall query
 - [x] `create_memory_tools(user_id)` for injection (`state.user_id`)
 - [x] `get_user_profile` + `recall_memories(limit=3)` on the injection path
-- [x] Fail-open: invoke exceptions → `""`; empty combined → `{}`
-- [x] Prepend raw context as `SystemMessage` (`## User Context (from
-      long-term memory)`)
+- [x] Fail-open: invoke exceptions → `""`; empty combined → `""`
+- [x] Write raw context to `long_term_context`; `call_llm` sends it as the
+      leading `SystemMessage` (`## User Context (from long-term memory)`)
 - [x] No extra summarization LLM in `_memory_injection`
 - [x] `call_llm` binds the three memory tools from graph-build `user_id`
 - [x] `ToolNode` when last `AIMessage` has `tool_calls`; else `END`
@@ -36,9 +36,11 @@ not.
 - [x] `get_agent(user_id)` → `graph.compile()` with **no** checkpointer
 - [x] Export `get_agent` from `thelab_langchain`
 - [x] Unit tests: `_should_continue` routing
-- [x] Unit tests: injection prepends `SystemMessage`; `get_chat_model` not
+- [x] Unit tests: injection sets `long_term_context`; `get_chat_model` not
       called (`tests/test_agent_graph.py`)
-- [x] Unit test: empty profile+recall returns `{}`
+- [x] Unit test: empty profile+recall clears `long_term_context`
+- [x] Compiled-graph tests: one memory block, first, over two turns and
+      through a tool loop; none in the returned `messages`
 
 ## Phase 2 — Follow-ons (not done)
 
@@ -50,8 +52,7 @@ until code or measurements exist.
 - [ ] Eval harness for injection quality (fixtures; no transcripts or
       household identifiers in git)
 - [ ] Measured latency of raw injection vs an extra summarization round-trip
-      (record the method and the result; do **not** promote the in-code
-      500-1000ms comment)
+      (record the method and the result)
 
 ## Out of scope (stay unchecked here)
 
@@ -68,7 +69,7 @@ until code or measurements exist.
 | Want | Code today |
 |------|------------|
 | Proactive memory before LLM | `_memory_injection` entry node |
-| Raw context, no extra LLM | `SystemMessage` prepend; test asserts `get_chat_model` unused |
+| Raw context, no extra LLM | `long_term_context` → leading `SystemMessage`; test asserts `get_chat_model` unused |
 | Fail-open invoke | `except Exception: ""` on profile/recall invoke |
 | Reactive store/recall | tools bound + `ToolNode` loop |
 | Per-user scope | `create_memory_tools(user_id)` (spec 002 / 006) |

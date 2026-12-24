@@ -27,10 +27,11 @@ Caller (voice I/O or tests)
    create_memory_tools(state.user_id)
    get_user_profile          fail-open invoke → ""
    recall_memories(limit=3)  fail-open invoke → ""
-   prepend SystemMessage     raw text; no summarization LLM
+   set long_term_context     raw text; no summarization LLM
         │
         ▼
  call_llm                    tools bound at graph-build user_id
+   SystemMessage(context) first, then messages
         │
         ├── tool_calls → execute_tools (ToolNode) → call_llm
         └── else END
@@ -59,8 +60,8 @@ Callers must pass the same id both places. The graph does not reconcile them.
 | Graph type | Custom `StateGraph(AgentState)`, not `create_react_agent` | Control the injection node |
 | Entry | `memory_injection` before `call_llm` | Context without a first tool-call |
 | Recall depth on inject | `limit=3` | Small raw block; main LLM still has reactive `recall_memories` |
-| Injection payload | Raw tool strings as `SystemMessage` | Skip a second model call per turn |
-| “500-1000ms saved” | **Unmeasured** comment in `graph.py` | Design rationale only; not a result |
+| Injection payload | Raw tool strings in `long_term_context`; `call_llm` sends them as the leading `SystemMessage` | Skip a second model call per turn; `add_messages` would append them after the question |
+| Latency saved | **Unmeasured** | Design rationale only; not a result |
 | Live n=3 timings | Sibling I/O README | Do not copy into this package |
 | Fail-open | `except Exception: ""` on **invoke** | Empty context, not a dead turn |
 | Factory errors | Not swallowed | Missing memory key still raises |
@@ -78,7 +79,7 @@ shipped path.
 
 - Write spec / plan / tasks that match `graph.py` and
   `tests/test_agent_graph.py`.
-- Label the in-code latency range unmeasured.
+- Label the latency saving unmeasured.
 - Point at the I/O README for live spoken timings; do not paste that table.
 
 ### Phase 1 — Graph (shipped)
@@ -87,7 +88,7 @@ Already in the tree. Do not re-check these as future work:
 
 - `memory_injection` → `call_llm` → optional `execute_tools` loop.
 - Last `HumanMessage` as recall query; profile + `limit=3`.
-- Fail-open invoke; empty combined → `{}`.
+- Fail-open invoke; empty combined → `long_term_context` cleared.
 - Raw `SystemMessage`; unit test that `get_chat_model` is not used here.
 - `get_agent(user_id)` compiled with no checkpointer.
 - Public export: `thelab_langchain.get_agent`.
@@ -100,14 +101,13 @@ Do not mark 014 “complete including follow-ons” until these exist:
 2. **Eval harness** — injection quality with mocked (or gated live) memory.
    None in `tests/` today.
 3. **Measured latency** — injection vs an extra summarization LLM, recorded
-   as a measurement. Until then, keep the `graph.py` range labeled
-   unmeasured and off the résumé.
+   as a measurement. Until then, do not quote a figure.
 
 ## 4. Risks
 
 | Risk | Mitigation |
 |------|------------|
-| Treating “500-1000ms” as a result | Spec + tasks: unmeasured; live table stays in I/O README |
+| Quoting an unmeasured latency saving | Spec + tasks: unmeasured; live table stays in I/O README |
 | Extra summarization “to improve quality” | Forbidden without a measured comparison |
 | Injection `user_id` ≠ bound-tool `user_id` | Same id on `get_agent` and state (spec 002) |
 | Factory raise vs invoke fail-open | Document: missing key is not empty context |

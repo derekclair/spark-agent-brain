@@ -59,21 +59,26 @@ def _memory_injection(state: AgentState) -> dict:
         combined += f"## Relevant Long-term Memories\n{memory_context}"
 
     if not combined:
-        return {}
+        # Overwrite, so context from an earlier turn can never carry over.
+        return {"long_term_context": ""}
 
-    # Inject raw context directly — the main LLM handles it fine and this avoids
-    # an extra LLM round-trip that adds 500-1000ms of latency per voice turn.
-    injection = SystemMessage(content=f"## User Context (from long-term memory)\n{combined.strip()}")
-
-    # Prepend the injection so it's early context
-    return {"messages": [injection] + list(state.messages)}
+    # Keep the raw context — the main LLM handles it fine and this avoids an extra
+    # LLM round-trip on every voice turn.
+    #
+    # This goes in its own state field, not in `messages`: the `add_messages` reducer
+    # appends new messages, so a SystemMessage returned here would land after the
+    # user's question and pile up in the history. `_call_llm` puts it first.
+    return {"long_term_context": f"## User Context (from long-term memory)\n{combined.strip()}"}
 
 
 def _call_llm(state: AgentState, tools: list) -> dict:
-    """Call the LLM (with tools bound) on the current messages."""
+    """Call the LLM (with tools bound) on long-term context plus the current messages."""
     llm = get_chat_model()
     llm_with_tools = llm.bind_tools(tools)
-    response = llm_with_tools.invoke(state.messages)
+    messages = list(state.messages)
+    if state.long_term_context:
+        messages = [SystemMessage(content=state.long_term_context)] + messages
+    response = llm_with_tools.invoke(messages)
     return {"messages": [response]}
 
 
